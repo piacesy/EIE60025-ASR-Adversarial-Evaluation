@@ -2,6 +2,8 @@
 
 ## 多架构语音识别系统的对抗鲁棒性与迁移性评估
 
+[GitHub 仓库](https://github.com/piacesy/EIE60025-ASR-Adversarial-Evaluation) · [课程提交对应的代码版本 905f1ec](https://github.com/piacesy/EIE60025-ASR-Adversarial-Evaluation/tree/905f1ec16e00caf143aa22d59b1872b8c0e76b81)
+
 [课堂汇报](presentation.pptx) · [模型实验复跑指南](REPRODUCE.md) · [源码导读](code/AsrAttackLab/README.md)
 
 [报告 PDF](report.pdf) · [LaTeX 源文件](report.tex) · [方法汇总](outputs/summary/method_summary.csv) · [工具使用与代码来源](AI使用说明.md)
