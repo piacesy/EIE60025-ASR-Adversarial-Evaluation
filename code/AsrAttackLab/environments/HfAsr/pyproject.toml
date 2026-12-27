@@ -1,0 +1,13 @@
+[project]
+name = "asr-env-hfasr"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["asr-attack-lab", "transformers==4.57.1", "librosa>=0.11", "sentencepiece", "pytest"]
+
+[tool.uv]
+package = false
+# torch/torchaudio are custom PPU builds supplied by the container.
+exclude-dependencies = ["torch", "torchaudio", "torchvision", "triton"]
+
+[tool.uv.sources]
+asr-attack-lab = { path = "../../AsrAttackLab", editable = true }

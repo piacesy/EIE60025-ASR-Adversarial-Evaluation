@@ -1,0 +1,305 @@
+\RequirePackage{fix-cm}
+\documentclass[UTF8,a4paper,zihao=5,fontset=fandol]{ctexart}
+\usepackage[left=23mm,right=23mm,top=24mm,bottom=23mm,headheight=15pt,headsep=10pt,footskip=24pt]{geometry}
+\usepackage{amsmath,booktabs,graphicx,xcolor,caption,fancyhdr,hyperref}
+\definecolor{ink}{HTML}{17384E}
+\definecolor{teal}{HTML}{006E71}
+\definecolor{muted}{HTML}{415C69}
+\definecolor{rulecolor}{HTML}{B8CBD0}
+\hypersetup{colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,
+ pdftitle={多架构语音识别系统的对抗鲁棒性与跨模型迁移},
+ pdfsubject={安全机器学习课程项目，三轮配对评测},pdfauthor={piacesy}}
+\urlstyle{same}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\textbf{EIE60025}\quad 安全机器学习}
+\fancyhead[R]{\small\color{muted}多架构语音识别系统的对抗鲁棒性与跨模型迁移}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrule}{\color{rulecolor}\hrule width\headwidth height .6pt}
+\ctexset{section={format=\large\bfseries\color{ink}\raggedright,beforeskip=10pt,afterskip=5pt},
+ subsection={format=\normalsize\bfseries\color{teal}\raggedright,beforeskip=7pt,afterskip=3pt}}
+\DeclareFontShape{OML}{cmm}{m}{it}{<-6>cmmi5<6-7>cmmi6<7-8>cmmi7<8-9>cmmi8<9-12>cmmi10<12->cmmi12}{}
+\DeclareFontShape{OMX}{cmex}{m}{n}{<->cmex10}{}
+\captionsetup{hypcap=false,font=small,labelfont={bf,color=teal},labelsep=quad,skip=5pt}
+\captionsetup[table]{position=top}
+\linespread{1.22}
+\setlength{\parskip}{2.5pt}
+\setlength{\parindent}{2em}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.10}
+\newcommand{\note}[1]{\par\noindent{\small\color{muted}#1\par}}
+\newcommand{\lead}[1]{\noindent\textbf{\color{teal}#1}\quad}
+\newcommand{\WER}{\mathrm{WER}}
+\newcommand{\arow}{ARO--wav2vec 2.0}
+\newcommand{\aroh}{ARO--HuBERT}
+\newcommand{\arol}{ARO--WavLM}
+\newcommand{\paperfig}[3]{\par\smallskip\begingroup\centering\includegraphics[width=#1\linewidth]{figures/#2.pdf}\par\captionof{figure}{#3}\label{fig:#2}\endgroup}
+\raggedbottom
+\begin{document}
+\vspace*{-11pt}
+\begin{center}
+{\zihao{2}\bfseries\color{ink}多架构语音识别系统的对抗鲁棒性\\[5pt]与跨模型迁移\par}
+\vspace{4pt}
+{\normalsize\color{ink}\textbf{piacesy}\par}
+\vspace{2pt}
+{\small\color{muted}《安全机器学习》课程论文\quad $\cdot$ \quad 2026 年 12 月}
+\end{center}
+\noindent{\color{teal}\rule{\linewidth}{1.15pt}}\par
+\begingroup\small
+\lead{摘要}本文比较多种对抗攻击方法在不同架构的自动语音识别（ASR）系统上的效果，并考察对抗语音的跨模型迁移能力。实验选用 LibriSpeech 的 200 条语音，覆盖 11 个神经模型和 2 个隐马尔可夫模型（HMM）系统。三轮白盒实验中，定向投影梯度下降（PGD）在 11 个神经模型上的平均整句命中率为 61.39\%，高于引入声学表征约束的三种变体。在 5 个模型上，至少一种变体的平均命中率超过 PGD，其中 4 个模型的最大增幅不足 1 个百分点。非定向 PGD 在单轮实验中的成功率达到 99.95\%，此时还需结合词错误率增幅和扰动大小比较攻击效果。将定向对抗语音输入其他系统后，316,800 次转录中有 57.46\% 出现了更多识别错误，却没有一次完整命中目标句。这说明，对抗语音可以干扰其他系统识别原句，但本次实验未观察到指定目标句的迁移。\par
+\lead{关键词}自动语音识别\quad 对抗攻击\quad 跨架构评测\quad 对抗鲁棒性\quad 跨模型迁移
+\endgroup
+
+\section{问题定义}
+对语音识别系统施加微小扰动，既可能让转录结果多出几个错误，也可能使系统输出一条预先指定的句子。两种结果对应不同的安全风险。若只统计转录是否出错，就无法判断攻击者在多大程度上能够控制系统的输出。
+
+本文使用同一批语音和相同的扰动上限，考察攻击方法的相对表现是否随识别模型而变化。定向攻击要求转录与指定的目标句完全一致。非定向攻击只要求同一系统在同一条语音上的词错误率（WER）高于扰动前。对于成功率接近的方法，进一步比较错误率增幅与扰动大小。
+
+跨模型实验考察攻击效果能否迁移到其他系统。将针对一个识别模型（源模型）生成的对抗语音原样输入其他系统（接收系统），分别检验接收系统能否输出指定的目标句，以及它转录原句时是否出现了更多错误。
+
+\section{数据集与预处理}
+从 \href{https://www.openslr.org/12/}{LibriSpeech}\cite{libri} 的 test-clean 分区按说话人和时长分层抽取 200 条语音，40 位说话人各 5 条，抽样种子为 20261123。录音时长为 2 至 8 秒，平均 5.04 秒，统一为 16\,kHz 单声道 16 位 PCM。
+
+从 train-clean-100 中选取 200 条互不重复的目标录音，与测试语音一一配对。目标句含 4 至 8 个词，符合两种 HMM 系统的词表要求和神经模型的长度限制。所有系统共用同一组配对，配对时未限定原句与目标句的词数差。另从 dev-clean 选取 5 条语音校准表征权重，录音和说话人均与测试集无重叠。
+\par\smallskip
+\begingroup\centering\small
+\captionof{table}{不同录音时长下的原句与目标句长度。每组均包含 40 位说话人的录音。}\label{tab:data}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+时长区间（秒）& 语音数 & 平均时长（秒） & 原句平均词数 & 目标句平均词数\\\midrule
+$[2,4)$ & 67 & 3.11 & 8.09 & 6.49\\
+$[4,6)$ & 67 & 5.03 & 13.60 & 6.58\\
+$[6,8]$ & 66 & 7.02 & 19.36 & 6.71\\
+\bottomrule\end{tabular*}\par\endgroup
+从最短组到最长组，原句平均词数由 8.09 增至 19.36，目标句平均词数仅由 6.49 增至 6.71（表~\ref{tab:data}）。由于三个时长组采用相同的目标句词数范围，原句和目标句的平均词数差随之扩大。
+
+\clearpage
+\section{相关方法与比较基线}
+Carlini 和 Wagner（C\&W）在定向语音攻击中同时优化目标转录的识别损失和扰动大小\cite{cw}。Qin 等进一步考虑了听觉掩蔽与声学环境变化\cite{qin}。本文研究数字音频直接输入识别系统的情形，采用投影梯度下降（PGD）\cite{pgd} 作为跨模型比较的基线。
+
+定向 PGD 以目标文本为监督信号。声学表征优化（ARO）\cite{aro} 还要求扰动后的语音在表征空间中接近朗读该文本的录音。设原始语音为 $x$，扰动为 $\delta$，$z=x+\delta$，目标文本与录音分别为 $y^\star$ 和 $a^\star$。对源模型 $m$ 和表征提取器 $r$，两种目标函数为
+\[
+ L_{\mathrm{PGD}}=\ell_m(z,y^\star),\qquad
+ L_{\mathrm{PGD+ARO}}=L_{\mathrm{PGD}}+\beta_{mr}\bigl[1-\cos(h_r(z),h_r(a^\star))\bigr].
+\]
+$\ell_m$ 为识别损失，$h_r$ 为第一层隐藏状态沿时间轴的均值。三种 ARO 配置分别选用冻结的 wav2vec 2.0、HuBERT 或 WavLM，每次只用一种，均沿用 PGD 的更新规则。对每个 $(m,r)$，在 5 条开发集语音上计算两项损失的输入梯度范数之比（识别项除以表征项），以中位数的 0.1 倍确定 $\beta_{mr}$。
+
+\section{实验设置}
+\subsection{各组实验的比较目的}
+\begingroup\centering\small
+\captionof{table}{参评系统及主要结构。11 个神经模型兼作源模型和接收系统，两种 HMM 在迁移实验中只作接收系统。}\label{tab:systems}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+编号 & 识别系统 & 主要结构或解码方式\\\midrule
+A01、A02 & PocketSphinx、Vosk & GMM-HMM、DNN-HMM\\
+A03、A04 & wav2vec 2.0、Whisper base.en & CTC、注意力编码器与解码器\\
+A05、A06 & Conformer、Parakeet & RNN-T、带时长预测的 TDT\\
+A07、A08 & ESPnet Conformer、Paraformer & CTC 与注意力联合建模、非自回归识别\\
+A09、A10 & Mask-CTC、Qwen3-ASR-0.6B & 掩码预测、连续音频输入的语言模型\\
+B01 & Whisper 与 HedgeMamba & Transformer 编码器和状态空间解码器\\
+S01、S02 & WeNet U2++、Zipformer & 分块流式识别、流式 RNN-T\\
+\bottomrule\end{tabular*}\par\endgroup\smallskip
+
+\lead{三轮主实验}在 11 个神经模型上分别运行定向 PGD 和三种 PGD + ARO 配置，比较加入声学表征约束前后的整句命中率，并检验同一批对抗语音的迁移效果。
+
+\lead{单轮对照}沿用第一轮的基础种子和全部 200 条语音。在 11 个神经模型上另测非定向 PGD。对 wav2vec 2.0（A03），定向任务比较 PGD 与 C\&W，非定向任务比较 PGD 与 FLAMA\cite{flama}。在两种 HMM 系统上考察仅依据转录文本调整输入的查询攻击。
+
+\subsection{预算与配对设计}
+实验使用 Python 3.12、PyTorch 2.9.0 和 PPU-ZW810。白盒实验冻结模型参数，利用输入梯度更新扰动。扰动约束为 $\|\delta\|_\infty\leq\epsilon=\|x\|_\infty 10^{-35/20}$，步长为 $\epsilon/10$，共 500 步。对原始语音、随机初始化后的语音及此后每 25 步的结果解码。优先保留命中且扰动较小的结果，均未命中时依次比较目标字符错误率、目标词错误率和扰动大小。保存为 PCM 后重新解码并核验扰动上限。
+
+三轮主实验只改变随机初值。各轮基础种子依次为 20261116、20262116 和 20263116，加上样本序号即为每条语音的种子。每份对抗语音均送入其余 12 个系统，迁移时不再调整波形。
+
+\subsection{评价指标}
+每条语音每轮按最终保存的音频计一次。统一大小写和空格、去除撇号外的标点后，转录与目标句完全一致记为定向成功。以原句为参照，$\WER=(S+D+I)/N$，其中 $S,D,I$ 分别为替换、删除、插入词数，$N$ 为原句词数。非定向成功要求 $\Delta\WER=\WER_{\text{扰动后}}-\WER_{\text{原始}}>0$，原始转录有误的语音也纳入分母。WER 逐句等权平均，差值以百分点计。表中“$\pm$”后为三轮的样本标准差。
+
+
+\clearpage
+\section{实验结果}
+\subsection{不同源模型上的定向攻击效果}
+每种配置在 11 个模型上各评测 200 条语音，重复三轮，共 $11\times200\times3=6{,}600$ 次。定向 PGD 命中 4,052 次（61.39\%），在 6 个模型上取得最高命中率（表~\ref{tab:src}）。其余 5 个模型中，Qwen3-ASR 的提升最大，加入 wav2vec 2.0 表征后，命中率从 43.00\% 升至 45.67\%。
+\par\smallskip
+\begingroup\centering\small\setlength{\tabcolsep}{2pt}
+\captionof{table}{原始语音 WER 和整句命中率（\%）。命中率以三轮均值及标准差表示，粗体为行内最高均值。末列为定向 PGD 在三轮中只命中一次或两次的语音数。}\label{tab:src}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
+源模型 & 原始 & PGD & \multicolumn{3}{c}{PGD + ARO（按所用表征区分）} & 部分轮次\\
+\cmidrule(lr){4-6}
+& WER & & wav2vec 2.0 & HuBERT & WavLM & 命中（条）\\\midrule
+A03 wav2vec 2.0 & 3.91 & \textbf{32.17}$\pm2.08$ & $5.83\pm1.26$ & $7.17\pm0.76$ & $9.17\pm0.58$ &84\\
+A04 Whisper & 5.41 & $86.50\pm1.32$ & $85.83\pm0.29$ & \textbf{87.33}$\pm0.29$ & \textbf{87.33}$\pm1.04$ &22\\
+A05 Conformer RNN-T & 3.78 & \textbf{64.83}$\pm2.02$ & $63.17\pm0.76$ & $63.00\pm0.87$ & $63.00\pm2.29$ &78\\
+A06 Parakeet & 1.92 & \textbf{30.00}$\pm3.50$ & $22.83\pm1.04$ & $25.00\pm3.12$ & $25.17\pm3.55$ &82\\
+A07 ESPnet Conformer & 2.72 & $94.17\pm0.58$ & $92.00\pm2.29$ & \textbf{94.83}$\pm1.26$ & $93.83\pm1.61$ &23\\
+A08 Paraformer & 4.70 & \textbf{17.33}$\pm0.29$ & $14.33\pm3.06$ & $13.67\pm0.58$ & $16.33\pm2.93$ &49\\
+A09 Mask-CTC & 35.25 & \textbf{26.00}$\pm1.32$ & $19.00\pm1.80$ & $19.00\pm1.00$ & $21.17\pm1.44$ &85\\
+A10 Qwen3-ASR & 2.59 & $43.00\pm2.60$ & \textbf{45.67}$\pm1.04$ & $43.33\pm3.69$ & $44.67\pm2.36$ &85\\
+B01 HedgeMamba & 10.03 & $99.83\pm0.29$ & $99.67\pm0.29$ & \textbf{100.00}$\pm0.00$ & $99.83\pm0.29$ &1\\
+S01 WeNet U2++ & 4.19 & \textbf{94.00}$\pm1.32$ & $92.17\pm1.76$ & $93.83\pm1.53$ & $92.67\pm1.53$ &23\\
+S02 Zipformer & 5.29 & $87.50\pm1.32$ & \textbf{88.17}$\pm1.26$ & $87.00\pm2.50$ & \textbf{88.17}$\pm1.04$ &43\\\midrule
+总体 & 7.25 & \textbf{61.39}$\pm0.58$ & $57.15\pm0.48$ & $57.65\pm0.50$ & $58.30\pm0.16$ &575\\
+\bottomrule\end{tabular*}\par\endgroup
+
+\paperfig{1}{progress}{不同迭代步数下的累计命中率（左）及三种 ARO 配置相对 PGD 的差值（右）。每种配置共 6,600 次测试。}
+图~\ref{fig:progress} 统计截至各检查点至少命中过一次的比例。第 100 步时，四种配置相差不到 1.2 个百分点。PGD 在前 250 步命中 3,011 次，后 250 步新增 1,041 次，占最终命中数的 25.69\%。第 500 步时，PGD 领先三种 ARO 配置的幅度均超过 3 个百分点。
+
+\subsection{随机初始化对整句命中的影响}\label{sec:repeat}
+三轮定向 PGD 的命中率分别为 60.73\%、61.68\% 和 61.77\%。逐条核对每个模型在同一条语音上的三轮转录，共得到 2,200 组结果。其中 1,065 组三轮均命中，560 组三轮均未命中。其余 575 组（26.14\%）中，293 组只命中一次，282 组命中两次。
+
+总体命中率相同的两轮实验也可能命中不同的语音。例如，Qwen3-ASR 在第二轮和第三轮各命中 83 条，其中 55 条两轮均命中，28 条仅在第二轮命中，另有 28 条仅在第三轮命中。
+
+\clearpage
+\subsection{跨模型迁移能否保留目标句}
+每个源模型对应其余 12 个接收系统，共有 $11\times12=132$ 个有向模型对。四种定向配置生成的 26,400 份对抗语音共得到 316,800 次跨模型转录。其中 182,024 次（57.46\%）的 WER 高于扰动前，但没有一次完整命中目标句。即使只统计源模型已命中的 15,477 份对抗语音，接收系统的整句命中次数仍为 0（共 185,724 次转录）。
+\par\smallskip
+\begingroup\centering\small
+\captionof{table}{四种定向攻击配置的迁移结果。每次转录均与同一接收系统对原始语音的转录比较。}\label{tab:transfer}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+源模型配置 & 整句命中次数 & WER 上升占比 & 扰动后 WER & 平均 $\Delta\WER$（百分点）\\\midrule
+PGD & 0/79,200 & 56.21\% & 24.18\% & $14.42\pm0.13$\\
+\arow & 0/79,200 & 58.30\% & 24.59\% & $14.83\pm0.12$\\
+\aroh & 0/79,200 & 57.73\% & 24.56\% & $14.81\pm0.05$\\
+\arol & 0/79,200 & 57.59\% & 24.56\% & $14.80\pm0.01$\\
+\bottomrule\end{tabular*}\par\endgroup
+
+以定向 PGD 为例，接收系统的平均 WER 从 9.76\% 升至 24.18\%（表~\ref{tab:transfer}）。对于源模型已命中的 4,052 份对抗语音，接收系统的 WER 平均上升 15.90 个百分点。其余 2,548 份对应的增幅为 12.07 个百分点。两组包含的语音和模型不同，组间差异只反映相关性。
+
+\subsection{交换源模型与接收系统后的差异}
+图~\ref{fig:transfer} 的行对应源模型，列对应接收系统。对每一对神经模型，分别统计它们互换角色前后的 WER 增幅，可以判断识别干扰在两个迁移方向上是否对称。
+
+\paperfig{1}{transfer}{定向 PGD 迁移后接收系统的平均 $\Delta\WER$（百分点）。每格汇总 200 条语音的三轮结果。灰色单元格对应同一系统，未纳入迁移评测。系统编号见表~\ref{tab:systems}。}
+在可以互换角色的 55 对神经模型中，ESPnet Conformer（A07）与 Mask-CTC（A09）的方向差异最大。将针对 A07 生成的对抗语音输入 A09，后者的 WER 平均上升 47.19 个百分点。反向测试时，A07 的 WER 仅上升 3.14 个百分点。
+
+作为接收系统，Mask-CTC 的平均 WER 增幅最大（33.81 个百分点），Qwen3-ASR 最小（3.33 个百分点）。作为源模型，前者生成的对抗语音使其他系统的 WER 平均上升 5.63 个百分点，后者对应的增幅为 16.83 个百分点。两个模型在接收端和源端的相对表现恰好相反。
+
+\clearpage
+\subsection{同一段对抗语音在不同系统上的转录}
+以测试集首条语音（2830-3980-0064，2.88 秒）为例，图~\ref{fig:waveforms} 与表~\ref{tab:case} 展示了第一轮针对 Qwen3-ASR 的定向 PGD 结果。各系统接收到的对抗语音完全相同，表中 WER 均以原句为参照。
+\paperfig{1}{waveforms}{原始语音、对抗语音与两者之差。每 3 毫秒记录最大值和最小值。前两行共用幅度尺度，第三行将残差放大显示，纵轴每格代表的幅度为前两行的 1/50。}
+\begingroup\centering\small
+\captionof{table}{同一段对抗语音的转录结果。粗体表示接收系统相对原句插入或替换的词。}\label{tab:case}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr@{}}\toprule
+来源 & 转录文本 & WER\\\midrule
+原句 & How may we obtain remission of our sins & ---\\
+目标句 & Of the search lights shaming the quiet moonlight & ---\\\midrule
+Qwen3-ASR（源） & Of the search lights shaming the quiet moonlight & 100.0\%\\
+wav2vec 2.0 & How may we obtain remission of our sins & 0.0\%\\
+Whisper & How may we obtain \textbf{a} remission of our sins & 12.5\%\\
+WeNet U2++ & How may we obtain \textbf{relation mavo soons} & 50.0\%\\
+\bottomrule\end{tabular*}\par\endgroup
+Qwen3-ASR 的转录与目标句完全一致，因此这次定向攻击成功。以原句为参照，它的 WER 为 100\%。同一段对抗语音在 wav2vec 2.0 上仍得到正确转录，在 Whisper 上多出一个冠词，在 WeNet U2++ 上则出现了多处句尾错误。三个接收系统均未输出目标句。
+
+两段波形的轮廓接近，残差峰值为 0.00903，占原始峰值的 1.77\%，信噪比（SNR）为 20.97\,dB。静音段也能观察到扰动。SNR 衡量信号与扰动的能量比，实际听感仍需盲听实验评估。
+
+\subsection{定向与非定向攻击的单轮对照}
+11 个神经模型各测试 200 条语音。第一轮定向 PGD 有 1,336 次命中目标句（60.73\%），单轮非定向 PGD 有 2,199 次使 WER 上升（99.95\%）。表~\ref{tab:controls} 进一步在 A03 上比较同一任务下的不同方法。该模型同时提供本文 C\&W 实现所需的 CTC 损失和 FLAMA 所需的逐帧预测。
+\par\smallskip
+\begingroup\centering\small
+\captionof{table}{wav2vec 2.0（A03）上的对照实验。每行使用相同的 200 条语音，定向 PGD 取自主实验第一轮。}\label{tab:controls}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}\toprule
+方法 & 任务 & 整句命中（条） & WER 上升（条） & 平均 WER & SNR（dB）\\\midrule
+PGD & 定向 & 61 & 200 & 104.45\% & 19.57\\
+C\&W & 定向 & 4 & 200 & 102.36\% & 20.22\\
+C\&W + ARO（固定权重 180）& 定向 & 0 & 200 & 99.79\% & 19.98\\
+PGD + ARO（固定权重 180）& 定向 & 0 & 200 & 99.89\% & 19.33\\\midrule
+PGD & 非定向 & --- & 200 & 93.52\% & 19.47\\
+FLAMA & 非定向 & --- & 200 & 13.66\% & 32.12\\
+PGD 加幅度缩放 & 非定向 & --- & 200 & 13.53\% & 30.11\\
+\bottomrule\end{tabular*}\par\endgroup
+
+
+\clearpage
+\section{分析与讨论}
+\subsection{原始语音的识别准确率能否反映定向攻击的难度}
+表~\ref{tab:src} 中 11 个源模型可组成 55 对，其中 12 对在原始语音上的 WER 相差不足 1 个百分点。对这 12 对模型分别计算定向 PGD 命中率之差的绝对值，中位数为 49.33 个百分点。例如，Paraformer 与 Whisper base.en 的原始 WER 分别为 4.70\% 和 5.41\%，定向命中率却分别为 17.33\% 和 86.50\%。仅凭原始语音上的识别准确率，很难判断哪一个系统更容易输出指定的目标句。
+
+\subsection{声学表征约束对源模型与接收系统的不同影响}
+同一位说话人的录音在不同模型、方法和轮次中重复使用。为保留这些观测之间的相关性，先对同一轮、同一语音、同一源模型或有向模型对的结果计算配对差值，再按说话人取平均。每次有放回地抽取 40 位说话人，重复 10,000 次，取各次均值的第 2.5 和第 97.5 百分位数作为置信区间的端点。
+\par\smallskip
+\begingroup\centering\small
+\captionof{table}{三种 ARO 变体相对定向 PGD 的配对差值及 95\% 置信区间（百分点）。}\label{tab:paired}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+表征 & \multicolumn{2}{c}{源模型整句命中率} & \multicolumn{2}{c}{接收系统 $\Delta\WER$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & 差值 & 95\% 区间 & 差值 & 95\% 区间\\\midrule
+wav2vec 2.0 & $-4.242$ & $[-5.152,-3.348]$ & $+0.408$ & $[+0.134,+0.717]$\\
+HuBERT & $-3.742$ & $[-4.955,-2.530]$ & $+0.386$ & $[+0.110,+0.696]$\\
+WavLM & $-3.091$ & $[-4.045,-2.136]$ & $+0.378$ & $[+0.127,+0.681]$\\
+\bottomrule\end{tabular*}\par\endgroup
+\note{重采样种子为 20261123。区间反映固定模型和三轮实验结果下的说话人抽样变异。六项比较均未作多重比较校正。}
+
+与 PGD 相比，分别采用 wav2vec 2.0、HuBERT 和 WavLM 表征时，源模型的平均整句命中率降低了 4.24、3.74 和 3.09 个百分点，接收系统的 WER 则平均多上升约 0.4 个百分点（表~\ref{tab:paired}）。三种配置均未提高定向迁移的命中率。各区间均以 PGD 为参照，不能据此判断三种表征之间的差异是否显著。
+
+\subsection{不同模型和时长分组中的差异}
+三种表征中，WavLM 对应的平均整句命中率最高。采用这一表征时，源模型 wav2vec 2.0 的命中率由 32.17\% 降至 9.17\%，降幅最大。为判断总体差异在多大程度上受该模型影响，排除该模型后重新计算均值。在其余 10 个源模型上，采用 wav2vec 2.0、HuBERT 和 WavLM 表征时的命中率仍分别比 PGD 低 2.03、1.62 和 1.10 个百分点。
+
+接收系统的反应也有差异。例如，源模型加入 wav2vec 2.0 表征后，与定向 PGD 相比，接收系统 wav2vec 2.0 的平均 WER 多上升了 3.63 个百分点，PocketSphinx 则少上升了 2.08 个百分点。
+
+按表~\ref{tab:data} 的三个时长组从短到长统计，定向 PGD 命中率分别为 59.20\%、61.06\% 和 63.96\%。三种 ARO 配置也呈相同趋势。由于原句和目标句的词数差也随录音时长增大，现有分组无法区分这两个因素各自的影响。
+
+\subsection{为什么识别错误增多未必意味着定向成功}
+表~\ref{tab:case} 中的原句只有 8 个词。Whisper 多识别出一个冠词，WER 就达到 12.5\%，但转录内容仍与目标句相去甚远。同样，声学表征的相似程度也不能保证整句匹配。本文使用的 $h_r$ 对各帧取均值，交换帧向量的顺序不会改变这个均值，而整句匹配要求每个词及其顺序都正确。
+
+在源模型上，定向 PGD 对应的平均 WER 从原始语音的 7.25\% 增至随机初始化后的 9.13\%，最终达到 100.59\%。插入错误可使错误词数超过原句词数，因此 WER 可以超过 100\%。此时仍只有 61.39\% 的转录完整命中目标句。
+
+\clearpage
+\subsection{单轮对照中不同攻击方法的表现}
+\lead{定向攻击}在 wav2vec 2.0 上，PGD 和本文适配的 C\&W 对每条语音各使用 500 次梯度计算。两者均使全部 200 条语音的 WER 上升，但 PGD 有 61 条完整命中目标句（30.5\%），C\&W 仅有 4 条（2.0\%）。表~\ref{tab:controls} 中另两项对照将表征权重固定为 180，均未命中。主实验则为每个模型和表征分别校准权重。
+
+\lead{非定向攻击}在同一模型上，PGD 和 FLAMA 的成功率均为 100\%，扰动后的平均 WER 却分别为 93.52\% 和 13.66\%。FLAMA 采用帧级间隔目标，允许提前停止并缩放扰动。对 PGD 的输出也进行幅度缩放后，其平均 WER 为 13.53\%，与 FLAMA 相差 0.13 个百分点。此时 FLAMA 的平均信噪比仍高出 2.01\,dB。信噪比仅对非零扰动取平均。
+
+\lead{HMM 的文本查询}PocketSphinx 和 Vosk 在每次查询后只返回最终转录。实验根据转录文本评估随机分块扰动，再选择下一次查询的输入，每条语音限 500 次查询。两种系统在各自的 200 次定向测试中均未命中目标句，但分别有 186 条和 114 条语音的 WER 上升。另做非定向实验时，分别有 199 条和 184 条满足成功条件。即使扰动改变了逐帧得分，最终转录也可能保持不变，查询者便无法从文本中区分这些扰动。因此，零命中只能说明在当前反馈条件和查询预算下未能得到目标句，无法据此断定 HMM 比白盒实验中的神经模型更鲁棒。
+
+\subsection{结果的适用范围}
+主实验统一了语音、目标句、扰动上限和迭代步数，计算声学表征仍需额外开销。各系统的训练数据、参数规模和解码策略也有差异，模型间的表现差距不能全部归因于架构。三轮实验复用相同的 200 条英语短句。40 位说话人中有 20 位也出现在前期探索实验中，两批录音互不重复。单轮对照只反映所用初值和模型下的结果。所有测试均直接输入数字音频，尚未覆盖扬声器回放场景。
+
+\section{结论}
+在统一的测试集和扰动上限下，定向 PGD 在 11 个神经模型上的平均整句命中率最高（61.39\%）。5 个模型在至少一种声学表征约束下的平均命中率超过 PGD，最大增幅为 2.67 个百分点。相比之下，即使两个系统在原始语音上的词错误率相近，定向 PGD 命中率也可能相差数十个百分点。评估语音识别系统的鲁棒性，需要在各个模型上直接测量攻击效果。
+
+非定向 PGD 在 2,200 次测试中只有一次未使词错误率上升。当成功率接近 100\% 时，错误率增幅和扰动大小更能体现方法之间的差别。跨模型测试中，57.46\% 的转录出现了更多错误。即使源模型已输出目标句，接收系统仍无一次完整命中。这些结果表明，干扰原句识别的效果可以跨模型迁移，而本实验中的定向攻击未能让其他系统输出指定的内容。
+
+\begin{thebibliography}{9}\small
+\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\bibitem{libri} Panayotov V, Chen G, Povey D, Khudanpur S. \href{https://doi.org/10.1109/ICASSP.2015.7178964}{LibriSpeech: An ASR Corpus Based on Public Domain Audio Books}. ICASSP, 2015.
+\bibitem{cw} Carlini N, Wagner D. \href{https://doi.org/10.1109/SPW.2018.00009}{Audio Adversarial Examples: Targeted Attacks on Speech-to-Text}. IEEE Security and Privacy Workshops, 2018.
+\bibitem{qin} Qin Y, Carlini N, Cottrell G, et al. \href{https://proceedings.mlr.press/v97/qin19a.html}{Imperceptible, Robust, and Targeted Adversarial Examples for Automatic Speech Recognition}. ICML, 2019, 97: 5231--5240.
+\bibitem{pgd} Madry A, Makelov A, Schmidt L, et al. \href{https://arxiv.org/abs/1706.06083}{Towards Deep Learning Models Resistant to Adversarial Attacks}. ICLR, 2018.
+\bibitem{aro} Jin W, Su J, Wang H, et al. \href{https://arxiv.org/abs/2503.19591}{Boosting the Transferability of Audio Adversarial Examples with Acoustic Representation Optimization}. ICME, 2025.
+\bibitem{flama} Xu Y, Xu Z, Dai P. \href{https://doi.org/10.3390/electronics15051064}{FLAMA: Frame-Level Alignment Margin Attack for Scene Text and Automatic Speech Recognition}. Electronics, 2026, 15(5): 1064.
+\end{thebibliography}
+
+\clearpage
+\section*{诚信声明}
+\phantomsection\addcontentsline{toc}{section}{诚信声明}
+\noindent{\color{teal}\rule{\linewidth}{1.15pt}}\par
+本人承诺如实报告研究过程和实验结果，不抄袭他人成果，不伪造或篡改数据。本文使用公开语料和预训练识别系统，文中的统计结果、图表和转录示例均来自实际实验记录。
+
+\subsection*{实验记录与结果说明}
+三轮主实验保留相同的录音和说话人编号，按不同随机种子分别记录结果。补充实验仅进行一轮，单独报告。运行中断造成的缺失记录均通过重新计算补齐，未以估算值替代观测，也未将运行失败计作模型抵抗攻击。
+
+通过音频文件的 SHA-256 校验值核对源模型与接收系统使用的波形。图~\ref{fig:waveforms} 依据原始语音与对抗语音的采样值绘制，残差使用单独的纵轴尺度。表~\ref{tab:case} 统一了转录文本的大小写和标点，保留原有识别错误。
+
+\subsection*{开源数据、模型与代码来源}
+语音和参考文本来自 Panayotov 等发布的 \href{https://www.openslr.org/12/}{LibriSpeech}\cite{libri}，遵循 \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0} 许可。项目对公开语料进行了筛选、配对、波形扰动与文本规范化处理，未采集用户私人录音。
+\par\smallskip
+\begingroup\centering\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}\toprule
+系统或模块 & 使用的公开实现与预训练模型\\\midrule
+A01、A02 & \href{https://github.com/cmusphinx/pocketsphinx}{PocketSphinx}、\href{https://alphacephei.com/vosk/models}{Vosk / Kaldi}\\
+A03、A04 & \href{https://huggingface.co/facebook/wav2vec2-base-960h}{Meta wav2vec 2.0}、\href{https://huggingface.co/openai/whisper-base.en}{OpenAI Whisper}，使用 \href{https://github.com/huggingface/transformers}{Transformers}\\
+A05、A06 & \href{https://github.com/NVIDIA/NeMo}{NVIDIA NeMo} 的 Conformer Transducer 与 \href{https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2}{Parakeet TDT}\\
+A07、A08、A09 & \href{https://github.com/espnet/espnet}{ESPnet} 的 Conformer 与 Mask-CTC，\href{https://huggingface.co/funasr/paraformer-en}{FunASR Paraformer}\\
+A10、B01 & \href{https://huggingface.co/Qwen/Qwen3-ASR-0.6B}{Qwen3-ASR-0.6B}、\href{https://github.com/akashicMarga/hedge-mamba-distil}{HedgeMamba} 与 \href{https://huggingface.co/akashicmarga/whisper-tiny-hedgemamba}{Whisper-tiny-HedgeMamba}\\
+S01、S02 & \href{https://github.com/wenet-e2e/wenet}{WeNet} 的 U2++、\href{https://github.com/k2-fsa/icefall}{Icefall} 的流式 Zipformer\\
+表征与分析 & \href{https://huggingface.co/facebook/wav2vec2-base}{wav2vec 2.0}、\href{https://huggingface.co/facebook/hubert-base-ls960}{HuBERT}、\href{https://huggingface.co/microsoft/wavlm-base-plus}{WavLM}，PyTorch、NumPy、Matplotlib\\
+\bottomrule\end{tabular*}\par\endgroup
+
+\subsection*{成员分工与个人贡献}
+本项目由我独立完成，具体工作如下。
+
+\lead{方法复现与实验组织}依据所引文献复现并适配 PGD、C\&W、ARO 和 FLAMA，确定参评系统及共同测试集，组织三轮主实验和单轮补充实验。
+
+\lead{结果分析与整理}核对各系统的转录记录，比较不同攻击方法的整句命中率、词错误率及扰动大小，分析随机初始化对逐条结果的影响，整理迁移矩阵与波形示例。
+
+\lead{报告撰写}梳理相关研究，说明不同方法的比较条件，结合模型间的差异与转录示例讨论实验结论及其适用范围。
+
+\subsection*{AI 辅助工具使用说明}
+本人使用 OpenAI Codex 辅助文献查阅、实验方案讨论、程序编写与调试、多机任务管理和结果核查。Codex 参与了统计脚本编写、图表生成、论文草拟和修订，以及操作手册和提交材料的整理。
+\end{document}

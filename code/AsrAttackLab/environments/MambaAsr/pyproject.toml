@@ -1,0 +1,19 @@
+[project]
+name = "asr-env-mambaasr"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "asr-attack-lab",
+    "librosa>=0.11",
+    "sentencepiece>=0.2.3",
+    "speechbrain",
+    "transformers==5.3.0",
+]
+
+[tool.uv]
+package = false
+# torch/torchaudio are custom PPU builds supplied by the container.
+exclude-dependencies = ["torch", "torchaudio", "torchvision", "triton"]
+
+[tool.uv.sources]
+asr-attack-lab = { path = "../../AsrAttackLab", editable = true }

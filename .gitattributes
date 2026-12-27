@@ -1,0 +1,2 @@
+# Keep distributed payloads byte-identical to SHA256SUMS across platforms.
+* -text

@@ -1,0 +1,14 @@
+id,architecture,backbone,mode,model,environment,source_in_primary,model_url,model_revision,code_url,code_commit
+A01,GMM-HMM,GMM,offline,PocketSphinx packaged en-us GMM-HMM,KaldiAsr,0,https://github.com/cmusphinx/pocketsphinx,,,
+A02,DNN-HMM,Kaldi neural HMM,offline,vosk-model-small-en-us-0.15,KaldiAsr,0,https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip,,,
+A03,CTC,wav2vec2 Transformer,offline,facebook/wav2vec2-base-960h,HfAsr,1,https://huggingface.co/facebook/wav2vec2-base-960h,22aad52d435eb6dbaf354bdad9b0da84ce7d6156,,
+A04,AED,Whisper Transformer,offline,openai/whisper-base.en,HfAsr,1,https://huggingface.co/openai/whisper-base.en,911407f4214e0e1d82085af863093ec0b66f9cd6,,
+A05,RNNT,Conformer,offline,stt_en_conformer_transducer_small,NemoAsr,1,https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/stt_en_conformer_transducer_small,1.6.0,,
+A06,TDT,FastConformer,offline,nvidia/parakeet-tdt-0.6b-v2,NemoAsr,1,https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2,ae9ad07059c7c739ffaf932226a8fe64ae2620b0,,
+A07,CTC-Attention,Conformer,offline,pyf98/librispeech_conformer,EspnetAsr,1,https://huggingface.co/pyf98/librispeech_conformer,b74448c3b089eceea913735bd59a76d5252d8eec,,
+A08,Paraformer,SAN-M,offline,funasr/paraformer-en,FunAsr,1,https://huggingface.co/funasr/paraformer-en,2bad1d78c117f38172165dccbc4575df6277ee0a,,
+A09,MaskCTC,Transformer,offline,espnet/YosukeHiguchi_espnet2_wsj_asr_transformer_maskctc,EspnetAsr,1,https://huggingface.co/espnet/YosukeHiguchi_espnet2_wsj_asr_transformer_maskctc,298b07ba486251315b1d3d46abf5b32b66272e03,https://github.com/espnet/espnet/blob/master/espnet2/asr/maskctc_model.py,
+A10,Continuous-Audio-LLM,Qwen3-ASR,offline,Qwen/Qwen3-ASR-0.6B,QwenAsr,1,https://huggingface.co/Qwen/Qwen3-ASR-0.6B,5eb144179a02acc5e5ba31e748d22b0cf3e303b0,,
+B01,SSM-ASR,Whisper Transformer encoder + HedgeMamba SSM decoder,offline,akashicmarga/whisper-tiny-hedgemamba,MambaAsr,1,https://huggingface.co/akashicmarga/whisper-tiny-hedgemamba,e979d3b9d9d57284dd08746a77994047f1818168,https://github.com/akashicMarga/hedge-mamba-distil,80fe4c157183378d4279229e156e29b338c1f2f4
+S01,CTC-Attention,Conformer U2++,streaming,WeNet LibriSpeech U2++,WenetAsr,1,https://wenet.org.cn/downloads?models=wenet&version=librispeech_u2pp_conformer_exp.tar.gz,,https://github.com/wenet-e2e/wenet,4870a535e656041f0163c3469e6dfa76bf177237
+S02,RNNT,Zipformer,streaming,Zengwei/icefall-asr-librispeech-streaming-zipformer-2023-05-17,IcefallAsr,1,https://huggingface.co/Zengwei/icefall-asr-librispeech-streaming-zipformer-2023-05-17,37cb5606808f3d5e55a3fc73554bdf757d82465a,https://github.com/k2-fsa/icefall,f8c8578c9dbfa1183cc949b89b5d21bd33aa2ce1

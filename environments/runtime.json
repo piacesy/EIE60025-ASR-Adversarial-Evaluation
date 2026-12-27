@@ -1,0 +1,16 @@
+{
+  "python": "3.12.3",
+  "os": "Linux x86_64",
+  "uv": "0.13.8",
+  "device": "PPU-ZW810",
+  "cuda_compatibility": "12.9",
+  "torch": "2.9.0",
+  "torchaudio": "2.9.0",
+  "torch_wheel_sha256": "6282cd36ffaee009ce1adbb50f76de6a82a37a8942a3baea9a6b25c43686a615",
+  "system_site_packages": true,
+  "threads": {
+    "A01": 1,
+    "A02": 4,
+    "neural": 2
+  }
+}

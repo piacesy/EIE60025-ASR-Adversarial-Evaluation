@@ -1,0 +1,6 @@
+# Shared host runtime for the nine model environments. Python 3.12.3.
+# Use the matching preinstalled PPU builds. Each backend has its own additional pins.
+torch==2.9.0
+torchaudio==2.9.0
+torchvision==0.24.0
+triton==3.5.0+gitcc5446cf

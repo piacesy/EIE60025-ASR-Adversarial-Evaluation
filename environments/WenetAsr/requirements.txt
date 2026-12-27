@@ -1,0 +1,20 @@
+# Python 3.12.3. Install in this backend environment only.
+-r ../../requirements.txt
+cffi==2.1.1
+numpy==1.26.4
+pycparser==3.12 ; implementation_name != 'PyPy'
+pyyaml==6.0.3
+sentencepiece==0.2.3
+soundfile==0.14.0
+typeguard==2.13.3
+typing-extensions==4.16.0
+
+# Runtime supplements observed outside the original uv lock.
+transformers==4.57.1
+huggingface-hub==0.34.0
+tokenizers==0.22.2
+safetensors==0.8.0
+soxr==1.1.0
+librosa==0.10.2.post1
+scipy==1.11.4
+scikit-learn==1.9.1

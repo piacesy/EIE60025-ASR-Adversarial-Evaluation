@@ -1,0 +1,17 @@
+[project]
+name = "asr-env-kaldiasr"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "asr-attack-lab",
+    "pocketsphinx>=5.1.1",
+    "vosk>=0.3.45",
+]
+
+[tool.uv]
+package = false
+# torch/torchaudio are custom PPU builds supplied by the container.
+exclude-dependencies = ["torch", "torchaudio", "torchvision", "triton"]
+
+[tool.uv.sources]
+asr-attack-lab = { path = "../../AsrAttackLab", editable = true }

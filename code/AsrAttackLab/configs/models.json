@@ -1,0 +1,150 @@
+[
+  {
+    "id": "A01",
+    "architecture": "GMM-HMM",
+    "backbone": "GMM",
+    "mode": "offline",
+    "environment": "KaldiAsr",
+    "model": "PocketSphinx packaged en-us GMM-HMM",
+    "source": "https://github.com/cmusphinx/pocketsphinx",
+    "blocker": "Native inference verified; waveform gradient bridge absent. Separate transcript-only query attacks and incoming transfer are supported.",
+    "original_candidate": "Kaldi LibriSpeech GMM recipe"
+  },
+  {
+    "id": "A02",
+    "architecture": "DNN-HMM",
+    "backbone": "Kaldi neural HMM",
+    "mode": "offline",
+    "environment": "KaldiAsr",
+    "model": "vosk-model-small-en-us-0.15",
+    "source": "https://alphacephei.com/vosk/models",
+    "blocker": "Native inference verified; waveform gradient bridge absent. Separate transcript-only query attacks and incoming transfer are supported.",
+    "original_candidate": "Kaldi M13; archives preserved under assets/models/A02"
+  },
+  {
+    "id": "A03",
+    "architecture": "CTC",
+    "backbone": "wav2vec2 Transformer",
+    "mode": "offline",
+    "environment": "HfAsr",
+    "model": "facebook/wav2vec2-base-960h",
+    "adapter": "hf",
+    "asset_format": "hf"
+  },
+  {
+    "id": "A04",
+    "architecture": "AED",
+    "backbone": "Whisper Transformer",
+    "mode": "offline",
+    "environment": "HfAsr",
+    "model": "openai/whisper-base.en",
+    "adapter": "hf",
+    "asset_format": "hf"
+  },
+  {
+    "id": "A05",
+    "architecture": "RNNT",
+    "backbone": "Conformer",
+    "mode": "offline",
+    "environment": "NemoAsr",
+    "model": "stt_en_conformer_transducer_small",
+    "adapter": "nemo",
+    "asset_format": "nemo"
+  },
+  {
+    "id": "A06",
+    "architecture": "TDT",
+    "backbone": "FastConformer",
+    "mode": "offline",
+    "environment": "NemoAsr",
+    "model": "nvidia/parakeet-tdt-0.6b-v2",
+    "adapter": "nemo",
+    "asset_format": "hf-nemo"
+  },
+  {
+    "id": "A07",
+    "architecture": "CTC-Attention",
+    "backbone": "Conformer",
+    "mode": "offline",
+    "environment": "EspnetAsr",
+    "model": "pyf98/librispeech_conformer",
+    "adapter": "espnet",
+    "asset_format": "hf"
+  },
+  {
+    "id": "A08",
+    "architecture": "Paraformer",
+    "backbone": "SAN-M",
+    "mode": "offline",
+    "environment": "FunAsr",
+    "model": "funasr/paraformer-en",
+    "adapter": "funasr",
+    "asset_format": "hf"
+  },
+  {
+    "id": "A09",
+    "architecture": "MaskCTC",
+    "backbone": "Transformer",
+    "mode": "offline",
+    "environment": "EspnetAsr",
+    "model": "espnet/YosukeHiguchi_espnet2_wsj_asr_transformer_maskctc",
+    "source": "https://github.com/espnet/espnet/blob/master/espnet2/asr/maskctc_model.py",
+    "asset_format": "hf",
+    "adapter": "maskctc",
+    "training_corpus": "WSJ"
+  },
+  {
+    "id": "A10",
+    "architecture": "Continuous-Audio-LLM",
+    "backbone": "Qwen3-ASR",
+    "mode": "offline",
+    "environment": "QwenAsr",
+    "model": "Qwen/Qwen3-ASR-0.6B",
+    "adapter": "qwen",
+    "asset_format": "hf"
+  },
+  {
+    "id": "A11",
+    "architecture": "Discrete-Speech-LLM",
+    "backbone": "GLM-4-Voice",
+    "mode": "offline",
+    "environment": "SpeechLm",
+    "model": "THUDM/glm-4-voice-9b",
+    "source": "https://github.com/zai-org/GLM-4-Voice",
+    "blocker": "ASR task qualification and discrete-tokenizer surrogate gradient not yet validated",
+    "asset_format": "hf"
+  },
+  {
+    "id": "B01",
+    "architecture": "SSM-ASR",
+    "backbone": "Whisper Transformer encoder + HedgeMamba SSM decoder",
+    "mode": "offline",
+    "environment": "MambaAsr",
+    "model": "akashicmarga/whisper-tiny-hedgemamba",
+    "source": "https://github.com/akashicMarga/hedge-mamba-distil",
+    "integration": "Common200 uses the HedgeMamba extension in run_paper_methods.receiver.",
+    "asset_format": "hf",
+    "adapter": "extension:hedgemamba",
+    "original_candidate": "xi-j/Mamba-ASR ConMamba; checkpoint unavailable at reviewed upstream entry"
+  },
+  {
+    "id": "S01",
+    "architecture": "CTC-Attention",
+    "backbone": "Conformer U2++",
+    "mode": "streaming",
+    "environment": "WenetAsr",
+    "model": "WeNet LibriSpeech U2++",
+    "source": "https://wenet.org.cn/downloads?models=wenet&version=librispeech_u2pp_conformer_exp.tar.gz",
+    "adapter": "wenet"
+  },
+  {
+    "id": "S02",
+    "architecture": "RNNT",
+    "backbone": "Zipformer",
+    "mode": "streaming",
+    "environment": "IcefallAsr",
+    "model": "Zengwei/icefall-asr-librispeech-streaming-zipformer-2023-05-17",
+    "asset_format": "hf",
+    "adapter": "icefall"
+  }
+]

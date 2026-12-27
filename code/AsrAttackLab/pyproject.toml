@@ -1,0 +1,19 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "asr-attack-lab"
+version = "0.1.0"
+description = "Waveform adversarial evaluation across ASR backends"
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy>=1.26,<2", "soundfile>=0.13", "pyyaml>=6"]
+
+[project.scripts]
+asr-lab = "asr_attack_lab.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/asr_attack_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

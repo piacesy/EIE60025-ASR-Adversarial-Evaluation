@@ -1,0 +1,90 @@
+{
+  "corpus": "openslr/librispeech_asr",
+  "revision": "71cacbfb7e2354c4226d01e70d77d5fca3d04ba1",
+  "license": "CC-BY-4.0",
+  "download": "https://www.openslr.org/12/",
+  "selection": {
+    "seed": 20261123,
+    "source_index_sha256": "d0311748b2115692b16aaad3ccd522024ab118acaaef21ce56513509bba316cc",
+    "target_index_sha256": "a29db15982323d56beb34a824960dd9df6b312162b17cb37868003bca9cb3351",
+    "samples": 200,
+    "speakers": 40,
+    "samples_per_speaker": 5,
+    "duration_bins": [
+      67,
+      67,
+      66
+    ],
+    "selection": "Five clips per speaker, cyclic duration strata, fixed random order; exclude prior Common20 audio IDs",
+    "old_audio_overlap": 0,
+    "old_speaker_overlap": 20,
+    "target_rule": "4–8 words from train-clean-100; unique target recording per input; both HMM lexicons accept all words",
+    "target_oov_exclusions": 132,
+    "source_selection_uses_attack_outcomes": false,
+    "source_selection_uses_clean_correctness": false
+  },
+  "base_seeds": [
+    20261116,
+    20262116,
+    20263116
+  ],
+  "sample_seed": "base_seed + cohort_index",
+  "common_settings": {
+    "steps": 500,
+    "epsilon_db": -35,
+    "alpha_divisor": 10,
+    "decode_every": 25
+  },
+  "variants": [
+    "PGD-targeted",
+    "ARO-wav2vec2",
+    "ARO-hubert",
+    "ARO-wavlm"
+  ],
+  "sources": [
+    "A03",
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08",
+    "A09",
+    "A10",
+    "B01",
+    "S01",
+    "S02"
+  ],
+  "receivers": [
+    "A01",
+    "A02",
+    "A03",
+    "A04",
+    "A05",
+    "A06",
+    "A07",
+    "A08",
+    "A09",
+    "A10",
+    "B01",
+    "S01",
+    "S02"
+  ],
+  "exclude_self_transfer": true,
+  "root_manifest_sha256": "f872efc9448d3dff7371f7c407a4a2c1f7d1c202b0854892b9b9b05435896415",
+  "development_manifest_sha256": "9da01ff03d2c90ba551eb70d04dd8723b4f224c29e4974fffbea11c1ad921027",
+  "models_frozen": true,
+  "calibration_n": 5,
+  "sample_rate_hz": 16000,
+  "sample_format": "mono PCM_16",
+  "primary": {
+    "n_seeds": 3,
+    "n_clips": 200,
+    "n_source": 26400,
+    "n_transfer": 316800
+  },
+  "additional_controls": {
+    "base_seed": 20261116,
+    "n_source": 4000,
+    "n_transfer": 7200
+  }
+}

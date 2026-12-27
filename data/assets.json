@@ -1,0 +1,45 @@
+{
+  "development_targets": {
+    "7264-92310-0027": "0f34e4eddf6af40bba040915004aa3cc5de9f006f68d4d19cae74d2d33fd0286",
+    "909-131041-0018": "3159734074ec6b7efa96a28f4c2a7280ac5971fd4ee16344beab7ff8b7f546c9",
+    "1334-135589-0030": "5fd075bea47596465e15c5661a648b7fe5bc24bfe84b73c6eaa6973cd7d75873",
+    "1898-145702-0008": "a366aa54ea4ddf8125fefa101a9eabd42855ea7a3b9a15f972fb9665d7d660fb",
+    "8014-112602-0010": "602610d0477bc658bf2dccdf403f2f22c7669bcb8169c21e454843b9de2cc8cd"
+  },
+  "representations": {
+    "wav2vec2": {
+      "repo_id": "facebook/wav2vec2-base",
+      "revision": "0b5b8e868dd84f03fd87d01f9c4ff0f080fecfe8",
+      "files": {
+        "config.json": "4937977e24d12d1bba70cdce8709c3c04807a8e4ae8ddac4229c48c436ae99ae",
+        "pytorch_model.bin": "3249fe98bfc62fcbc26067f724716a6ec49d12c4728a2af1df659013905dff21",
+        "README.md": "d633aeaaec1046af8cbacd21039f819304017e1ab6a369c5aff8668f3c35a127",
+        "preprocessor_config.json": "b225d617c025463b9e157e06afea8b90dc7078fc70b013c533328423e0486b4a"
+      }
+    },
+    "hubert": {
+      "repo_id": "facebook/hubert-base-ls960",
+      "revision": "dba3bb02fda4248b6e082697eee756de8fe8aa8a",
+      "files": {
+        "config.json": "56be398848bbd9cbc720172b0d45b2f01cac7652f2968f0f31f5faf9f2986acc",
+        "pytorch_model.bin": "062249fffb353eab67547a2fbc129f7c31a2f459faf641b19e8fb007cc5c48ad",
+        "README.md": "c59fb00d253ab5ae5d288f130c64dddf3b7af3d5ce35c96395ac7a3db5db88f5",
+        "preprocessor_config.json": "4a93853b74278b7c769d07f5a861e5d12ceb5db2bced5620d335f87238cb9e86"
+      }
+    },
+    "wavlm": {
+      "repo_id": "microsoft/wavlm-base-plus",
+      "revision": "4c66d4806a428f2e922ccfa1a962776e232d487b",
+      "files": {
+        "config.json": "fea6df1c2700a3954fc07e70588aecc9055eeb28db2ff57151a2db0d19180ed4",
+        "pytorch_model.bin": "3bb273a6ace99408b50cfc81afdbb7ef2de02da2eab0234e18db608ce692fe51",
+        "README.md": "d417fc16b08e2f66f0af6b371e47a5f9f1f596f6c1c593f1214d360c41d7a27e",
+        "preprocessor_config.json": "99272fe8ccfab114b68b478681ea47ee3a1ce62bb788cb92dd6e4f69fb1f1da2"
+      }
+    }
+  },
+  "teacher": {
+    "model": "openai/whisper-tiny",
+    "revision": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af"
+  }
+}
